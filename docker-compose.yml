@@ -1,0 +1,21 @@
+services:
+  autostream:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doomsday-autostream
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 35s
+    environment:
+      YOUTUBE_STREAM_KEY: ${YOUTUBE_STREAM_KEY:?Set YOUTUBE_STREAM_KEY in .env}
+      YOUTUBE_RTMP_URL: ${YOUTUBE_RTMP_URL:-rtmp://a.rtmp.youtube.com/live2}
+      STREAM_AUDIO: ${STREAM_AUDIO:-true}
+      KEEP_CONTAINER_ALIVE: "true"
+      TIMEZONE: ${TIMEZONE:-America/Santiago}
+      TZ: ${TIMEZONE:-America/Santiago}
+      CLOCK_DIR: /app/clock
+      AUTOSTREAM_AUDIO: /app/clock/sfx clock_3.mp3
+      AUTOSTREAM_LOG: /logs/autostream_ffmpeg.log
+    volumes:
+      - ./logs:/logs

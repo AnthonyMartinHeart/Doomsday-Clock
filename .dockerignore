@@ -1,0 +1,14 @@
+.git
+.env
+.venv
+**/.venv
+__pycache__
+**/__pycache__
+*.py[cod]
+**/*.py[cod]
+*.log
+**/*.log
+logs
+**/logs
+*.bak
+**/*.bak
