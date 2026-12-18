@@ -7,6 +7,7 @@ import signal
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from urllib.parse import quote
@@ -34,6 +35,7 @@ OUTPUT_FPS = 30
 VIDEO_BITRATE = "2500k"
 AUDIO_BITRATE = "128k"
 END_HOLD_SECONDS = 10
+shutdown_requested = threading.Event()
 
 
 def parse_bool(value):
@@ -233,11 +235,17 @@ def run_stream(rtmp_url, use_audio):
 
         try:
             page.goto(HTML_FILE.as_uri(), wait_until="load", timeout=60000)
+            if shutdown_requested.is_set():
+                print("\nDetención manual solicitada...")
+                return False
             page.add_style_tag(content="""
                 #viewSettingsButton, #creditToggle, #pageCredit { display: none !important; }
                 html, body { width: 100%; height: 100%; overflow: hidden !important; }
             """)
             page.wait_for_timeout(2500)
+            if shutdown_requested.is_set():
+                print("\nDetención manual solicitada...")
+                return False
             target_text = page.evaluate("() => EFFECTIVE_TARGET.toLocaleString()")
             print(f"Fecha efectiva detectada en el reloj: {target_text}")
             print("Comprueba que coincida con la fecha/hora que esperas.\n")
@@ -252,6 +260,9 @@ def run_stream(rtmp_url, use_audio):
             last_status = time.monotonic()
 
             while True:
+                if shutdown_requested.is_set():
+                    print("\nDetención manual solicitada...")
+                    break
                 if ffmpeg.poll() is not None:
                     raise RuntimeError(
                         f"FFmpeg terminó con código {ffmpeg.returncode}."
@@ -265,6 +276,9 @@ def run_stream(rtmp_url, use_audio):
                     print(f"\n¡EL CONTADOR LLEGÓ A CERO! Esperando {END_HOLD_SECONDS} segundos...")
 
                 frame = page.screenshot(type="jpeg", quality=85, full_page=False)
+                if shutdown_requested.is_set():
+                    print("\nDetención manual solicitada...")
+                    break
                 try:
                     ffmpeg.stdin.write(frame)
                 except (BrokenPipeError, OSError) as exc:
@@ -289,6 +303,7 @@ def run_stream(rtmp_url, use_audio):
                     next_frame = time.monotonic()
 
         except KeyboardInterrupt:
+            shutdown_requested.set()
             print("\nDetención manual solicitada...")
         finally:
             finish_ffmpeg(ffmpeg)
@@ -302,10 +317,12 @@ def run_stream(rtmp_url, use_audio):
 
 
 def handle_termination(signum, frame):
-    raise KeyboardInterrupt
+    shutdown_requested.set()
 
 
 def main():
+    shutdown_requested.clear()
+    signal.signal(signal.SIGINT, handle_termination)
     signal.signal(signal.SIGTERM, handle_termination)
     try:
         rtmp_url, use_audio = ask_settings()
@@ -314,8 +331,8 @@ def main():
             os.environ.get("KEEP_CONTAINER_ALIVE", "false")
         ):
             print("Fecha objetivo cumplida. El contenedor quedará inactivo hasta detenerlo.")
-            while True:
-                time.sleep(3600)
+            while not shutdown_requested.wait(3600):
+                pass
     except KeyboardInterrupt:
         print("\nDetención solicitada.")
     except Exception as exc:

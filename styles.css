@@ -130,6 +130,73 @@ body::before {
 	z-index: 1;
 }
 
+.countdown__finished {
+	display: block;
+	position: relative;
+	top: -0.75rem;
+	color: #ffffff;
+	font-family: "Montserrat", Arial, sans-serif;
+	font-size: clamp(1.75rem, 4.2vw, 3.8rem);
+	line-height: 1;
+	font-weight: 800;
+	letter-spacing: 0.14em;
+	text-align: center;
+	text-transform: uppercase;
+	text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+	animation: countdownGlitchIn 900ms steps(1, end) both;
+}
+
+.countdown__finished[hidden] {
+	display: none !important;
+}
+
+@keyframes countdownGlitchIn {
+	0% {
+		opacity: 0;
+		transform: translateX(-10px) skewX(-8deg);
+		clip-path: inset(45% 0 45%);
+		text-shadow: 4px 0 #ff3b3b, -4px 0 #00e5ff;
+	}
+	12% {
+		opacity: 1;
+		transform: translateX(7px) skewX(5deg);
+		clip-path: inset(10% 0 65%);
+		text-shadow: -5px 0 #ff3b3b, 5px 0 #00e5ff;
+	}
+	24% {
+		opacity: 0.35;
+		transform: translateX(-5px);
+		clip-path: inset(65% 0 12%);
+	}
+	36% {
+		opacity: 1;
+		transform: translateX(4px);
+		clip-path: inset(25% 0 42%);
+		text-shadow: 3px 0 #ff3b3b, -3px 0 #00e5ff;
+	}
+	52% {
+		transform: translateX(-2px);
+		clip-path: inset(0);
+		text-shadow: -2px 0 #ff3b3b, 2px 0 #00e5ff;
+	}
+	68% {
+		transform: translateX(1px);
+		text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+	}
+	100% {
+		opacity: 1;
+		transform: none;
+		clip-path: inset(0);
+		text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.countdown__finished {
+		animation: none;
+	}
+}
+
 .time-row {
 	width: min(100%, 960px);
 	display: flex;
@@ -171,7 +238,7 @@ body::before {
 }
 
 .separator {
-	font-size: clamp(1.9rem, 4vw, 3.4rem);
+	font-size: clamp(1.8rem, 3.8vw, 3.2rem);
 	line-height: 1;
 	font-weight: 300;
 	color: var(--text);
@@ -185,7 +252,7 @@ body::before {
 .value {
 	display: inline-flex;
 	gap: 0.55ch;
-	font-size: clamp(2.75rem, 4.3vw, 4.35rem);
+	font-size: clamp(2.5rem, 4vw, 4rem);
 	line-height: 0.9;
 	font-weight: 300;
 	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
@@ -198,6 +265,12 @@ body::before {
 .clock-card--urgent .separator {
 	color: #ff3b3b;
 	text-shadow: 0 0 18px rgba(255, 40, 40, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.clock-card--last-hour .value,
+.clock-card--last-hour .separator {
+	color: #ffd60a;
+	text-shadow: 0 0 18px rgba(255, 214, 10, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .digit {
@@ -276,6 +349,11 @@ body::before {
 .title[hidden],
 .label[hidden] {
 	display: none !important;
+}
+
+.clock-card--finished .title[hidden] {
+	display: block !important;
+	visibility: hidden;
 }
 
 .view-settings-button {

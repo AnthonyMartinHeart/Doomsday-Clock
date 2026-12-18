@@ -133,10 +133,28 @@ function renderCountdown() {
 	const { months, days, hours, minutes, seconds } = getCountdownParts();
 
 	const remainingMilliseconds = EFFECTIVE_TARGET.getTime() - Date.now();
-	document.querySelector(".clock-card").classList.toggle(
-		"clock-card--urgent",
-		remainingMilliseconds <= 5 * 60 * 60 * 1000
-	);
+	const clockCard = document.querySelector(".clock-card");
+	const hasEnded = remainingMilliseconds <= 0;
+	clockCard.classList.toggle("clock-card--urgent", remainingMilliseconds <= 5 * 60 * 60 * 1000 && !hasEnded);
+	clockCard.classList.toggle("clock-card--last-hour", remainingMilliseconds <= 60 * 60 * 1000 && !hasEnded);
+	clockCard.classList.toggle("clock-card--finished", hasEnded);
+
+	document.querySelector(".time-row").hidden = hasEnded;
+	document.querySelector("#finishedMessage").hidden = !hasEnded;
+	document.querySelector(".title").hidden = hasEnded || !showTitle.checked;
+	document.querySelectorAll(".label").forEach((label) => {
+		label.hidden = hasEnded || !showLabels.checked;
+	});
+
+	if (hasEnded) {
+		clockAudio.pause();
+		clockAudio.currentTime = 0;
+		if (audioStartTimeoutId !== null) {
+			window.clearTimeout(audioStartTimeoutId);
+			audioStartTimeoutId = null;
+		}
+		return;
+	}
 
 	updateDigits(elements.months, months);
 	updateDigits(elements.days, days);
@@ -171,7 +189,12 @@ const clockAudio = document.getElementById("clockAudio");
 let audioStartTimeoutId = null;
 
 function startClockAudio() {
-	if (!clockSound.checked || !clockAudio.paused || audioStartTimeoutId !== null) {
+	if (
+		!clockSound.checked ||
+		Date.now() >= EFFECTIVE_TARGET.getTime() ||
+		!clockAudio.paused ||
+		audioStartTimeoutId !== null
+	) {
 		return;
 	}
 
@@ -183,7 +206,7 @@ function startClockAudio() {
 	const delay = 1000 - (Date.now() % 1000);
 	audioStartTimeoutId = window.setTimeout(() => {
 		audioStartTimeoutId = null;
-		if (!clockSound.checked || !clockAudio.paused) {
+		if (!clockSound.checked || Date.now() >= EFFECTIVE_TARGET.getTime() || !clockAudio.paused) {
 			return;
 		}
 
@@ -205,9 +228,10 @@ clockAudio.addEventListener("loadedmetadata", () => {
 
 function syncViewSettings() {
 	document.body.classList.toggle("black-background", blackBackground.checked);
-	document.querySelector(".title").hidden = !showTitle.checked;
+	const hasEnded = document.querySelector(".clock-card").classList.contains("clock-card--finished");
+	document.querySelector(".title").hidden = hasEnded || !showTitle.checked;
 	document.querySelectorAll(".label").forEach((label) => {
-		label.hidden = !showLabels.checked;
+		label.hidden = hasEnded || !showLabels.checked;
 	});
 }
 
